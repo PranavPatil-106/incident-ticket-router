@@ -15,3 +15,6 @@ data/*
 data/demo/*
 !data/demo/sample_synthetic.csv
 models/
+
+# Web UI
+node_modules/

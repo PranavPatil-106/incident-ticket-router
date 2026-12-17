@@ -39,6 +39,11 @@ def clean_text(text: object) -> str:
     return re.sub(r"\s+", " ", value).strip()
 
 
+def template_key(text: str) -> str:
+    """Mask tokens containing digits so repeated job alerts share one key."""
+    return re.sub(r"\S*\d\S*", "#", text)
+
+
 def _read_file(path: Path) -> pd.DataFrame:
     if path.suffix.lower() == ".csv":
         frame = pd.read_csv(path, dtype=str)
@@ -52,6 +57,9 @@ def _read_file(path: Path) -> pd.DataFrame:
         if normalized:
             renamed[column] = normalized
     frame = frame.rename(columns=renamed)
+
+    if "incident_number" not in frame.columns:
+        frame["incident_number"] = [f"{path.name}-{row}" for row in range(2, len(frame) + 2)]
 
     missing = [column for column in REQUIRED_COLUMNS if column not in frame.columns]
     if missing:

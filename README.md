@@ -1,21 +1,17 @@
 # ServiceNow Ticket Router
 
-A small Streamlit app that predicts the ServiceNow assignment group from an
-incident description using TF-IDF features and logistic regression.
+A small React and Python app that predicts the ServiceNow assignment group from an
+incident description using local sentence embeddings and logistic regression.
 
 ## Data format
 
 Place one or more `.csv` or `.xlsx` files in `data/`. Each file must contain
-incident number, description, and final group columns. The loader accepts
+description and final group columns; incident number is optional, and without it
+every row is treated as a separate ticket. The loader accepts
 `incident_number`, `description`, and `final_group` as well as common display
 headers such as `Incident Number`, `Short description`, and `Final Group`.
 Files are combined automatically. Client data in `data/` and trained artifacts
 in `models/` are excluded from git.
-
-A separate, fully synthetic example dataset is available at
-`data/demo/sample_synthetic.csv`. It is kept outside the loader's top-level
-scan and is the only data file included in git. To train using the example,
-copy it into `data/` (or use it as a template for a CSV with the same columns).
 
 Cleaning drops blank rows and duplicate incident numbers, normalizes group
 names to uppercase, removes identifying details from descriptions, and merges
@@ -27,19 +23,39 @@ From the project directory:
 
 ```powershell
 uv sync
-uv run streamlit run app.py
+cd web
+npm.cmd install
+npm.cmd run build
+cd ..
+uv run python server.py
 ```
 
-In the **Train** tab, choose a minimum group size and click **Train model**.
+Then open http://localhost:8000. The server only accepts connections from this
+computer. The `npm` steps are needed once, and again after changing files in
+`web/`.
+
+In the **Models** tab, choose the smallest team size and click **Train models**.
 The app saves the trained pipeline to `models/model.joblib`, a timestamped
-model version, metrics and holdout/out-of-fold predictions in `models/`.
-Training also compares Logistic Regression, calibrated LinearSVC, and
-Complement Naive Bayes. The **Model Report** tab shows performance, confusion
-and confidence analysis, misclassified tickets, top Logistic Regression
-keywords, data overview, and retraining history. It also lets you promote one
-of the compared models and download the report as Excel.
+model version, and each model's metrics and out-of-fold predictions.
+Training compares sentence embeddings with TF-IDF versions of Logistic
+Regression, calibrated LinearSVC, and Complement Naive Bayes, and activates the
+one with the best 5-fold accuracy. Near-duplicate tickets are kept in the same
+fold so repeated job alerts do not inflate the scores.
 
-After training, use **Predict one** or **Predict batch**. Predictions below
-the confidence threshold are flagged for human review.
+The embedding model (`BAAI/bge-small-en-v1.5`, about 130 MB) is downloaded from
+Hugging Face on first use and then runs locally; ticket text is not sent
+anywhere.
 
-The batch CSV must include a `description` column.
+## Use
+
+- **Method**: pick embeddings, TF-IDF (with a choice of classifier), or compare
+  both side by side. The choice applies to every tab.
+- **Route a ticket** suggests a team and shows similar past tickets.
+- **Route a file** handles a `.csv` or `.xlsx` file with a `Description` or
+  `Short description` column and exports the results as CSV.
+- **Performance** shows cross-validated accuracy, the confidence trade-off,
+  results by team, and misrouted tickets, with an Excel export.
+- **Models** retrains the models and sets the default one.
+
+Predictions below the confidence threshold need human review, as does anything
+predicted as `OTHER`, because that is a mix of small teams.
