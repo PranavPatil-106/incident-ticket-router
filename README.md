@@ -42,9 +42,16 @@ Regression, calibrated LinearSVC, and Complement Naive Bayes, and activates the
 one with the best 5-fold accuracy. Near-duplicate tickets are kept in the same
 fold so repeated job alerts do not inflate the scores.
 
-The embedding model (`BAAI/bge-small-en-v1.5`, about 130 MB) is downloaded from
-Hugging Face on first use and then runs locally; ticket text is not sent
-anywhere.
+Embeddings come from [Ollama](https://ollama.com) running on this computer, so
+ticket text is not sent anywhere. Install Ollama, then download the embedding
+model once (about 270 MB):
+
+```powershell
+ollama pull nomic-embed-text
+```
+
+Ollama must be running while you use the app. After changing the embedding
+model in `src/embed.py`, train the models again.
 
 ## Use
 

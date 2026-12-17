@@ -1,49 +1,36 @@
-"""Sentence embeddings computed locally; ticket text never leaves the machine."""
+"""Sentence embeddings from Ollama on this computer; ticket text never leaves the machine."""
+import json
 from functools import lru_cache
+from http.client import HTTPConnection
 
 import numpy as np
-import onnxruntime
-from huggingface_hub import hf_hub_download
 from sklearn.base import BaseEstimator, TransformerMixin
-from tokenizers import Tokenizer
 
-MODEL_REPO = "BAAI/bge-small-en-v1.5"
-MODEL_REVISION = "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
-MAX_TOKENS = 256
-
-
-@lru_cache(maxsize=1)
-def _load() -> tuple[Tokenizer, onnxruntime.InferenceSession]:
-    """Load the public model, downloading it (about 130 MB) on first use."""
-    tokenizer_path, model_path = (
-        hf_hub_download(MODEL_REPO, name, revision=MODEL_REVISION)
-        for name in ("tokenizer.json", "onnx/model.onnx")
-    )
-    tokenizer = Tokenizer.from_file(tokenizer_path)
-    tokenizer.enable_truncation(MAX_TOKENS)
-    tokenizer.no_padding()
-    session = onnxruntime.InferenceSession(
-        model_path, providers=["CPUExecutionProvider"]
-    )
-    return tokenizer, session
+# Changing the model changes the vectors, so the models must be retrained afterwards.
+OLLAMA_MODEL = "nomic-embed-text"
+TASK = "classification: "  # nomic-embed-text expects a task name before each text.
 
 
 @lru_cache(maxsize=50_000)
 def _embed(text: str) -> np.ndarray:
-    # One text at a time keeps results independent of batch padding, and lets
-    # cross-validation reuse embeddings instead of recomputing them every fold.
-    tokenizer, session = _load()
-    ids = np.array([tokenizer.encode(text).ids], dtype=np.int64)
-    hidden = session.run(
-        None,
-        {
-            "input_ids": ids,
-            "attention_mask": np.ones_like(ids),
-            "token_type_ids": np.zeros_like(ids),
-        },
-    )[0]
-    vector = hidden[0, 0]
-    return vector / np.linalg.norm(vector)
+    """Return the normalised vector; cached so cross-validation folds can reuse it."""
+    # A direct connection ignores proxy settings, which could send tickets elsewhere.
+    # The first load after installing can take minutes on a computer short of memory.
+    connection = HTTPConnection("127.0.0.1", 11434, timeout=600)
+    try:
+        body = json.dumps({"model": OLLAMA_MODEL, "input": TASK + text})
+        connection.request("POST", "/api/embed", body, {"Content-Type": "application/json"})
+        response = connection.getresponse()
+        result = json.loads(response.read())
+    except ConnectionRefusedError:
+        raise OSError("Ollama is not running. Start the Ollama app, then try again.") from None
+    finally:
+        connection.close()
+    if response.status == 404:
+        raise OSError(f"Ollama does not have the embedding model. Run: ollama pull {OLLAMA_MODEL}")
+    if response.status != 200:
+        raise OSError(f"Ollama could not embed the text: {result.get('error')}")
+    return np.array(result["embeddings"][0])
 
 
 class SentenceEmbedder(TransformerMixin, BaseEstimator):
