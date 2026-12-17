@@ -41,7 +41,7 @@ export default function Models({ status, useModel }) {
         <h2>{status.trained ? "Retrain" : "Train"}</h2>
         <p className="muted">
           Uses every .csv and .xlsx file in the <code>data</code> folder. Trains all four models and makes the
-          most accurate one the default.
+          most accurate one the default. To add tickets, <a href="#/import">import a month</a> first.
         </p>
         <form className="row" onSubmit={(event) => { event.preventDefault(); training.run(); }}>
           <label>

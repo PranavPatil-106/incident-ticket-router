@@ -3,7 +3,9 @@ import { createRoot } from "react-dom/client";
 import "@fontsource/ibm-plex-sans/latin-400.css";
 import "@fontsource/ibm-plex-sans/latin-500.css";
 import "@fontsource/ibm-plex-sans/latin-600.css";
+import Analysis from "./Analysis.jsx";
 import Batch from "./Batch.jsx";
+import Import from "./Import.jsx";
 import Models from "./Models.jsx";
 import Performance from "./Performance.jsx";
 import Settings from "./Settings.jsx";
@@ -16,6 +18,13 @@ const PAGES = {
   file: ["Route a file", "Route a whole file of tickets", "Upload an export and see which tickets can go straight to a team and which need a person."],
   performance: ["Performance", "How well does routing work?", "Results on your own past tickets, each scored by a model that had never seen it."],
   models: ["Models", "Models and training", "Retrain when you have new tickets, and choose which model is the default."],
+  overview: ["Overview", "Ticket analysis", "How often tickets reach the right team first, where they go wrong, and what that costs in time."],
+  issues: ["Common issues", "What are tickets about?", "Similar tickets grouped together, with the teams that end up handling them."],
+  import: ["Import a month", "Import a month of tickets", "Add the month's two files. They are matched by incident number, cleaned, and shown to you before anything is saved."],
+};
+const MODES = {
+  Routing: ["ticket", "file", "performance", "models"],
+  Analysis: ["overview", "issues", "import"],
 };
 
 const currentPage = () => {
@@ -40,6 +49,8 @@ function App() {
   const [settings, setSettings] = useState(stored);
   const dark = settings.dark ?? false;
   const [name, heading, intro] = PAGES[page];
+  const mode = Object.keys(MODES).find((key) => MODES[key].includes(page));
+  const [imports, setImports] = useState(0);
 
   useEffect(() => {
     api("status").then(setStatus, (problem) => setError(problem.message));
@@ -76,17 +87,19 @@ function App() {
     );
     const shared = { models, threshold, status, controls };
 
-    content = !status.trained && page !== "models" ? (
+    content = !status.trained && mode === "Routing" && page !== "models" ? (
       <div className="card start">
         <h2>No models yet</h2>
-        <p>Put your ticket file in the <code>data</code> folder, then train the models.</p>
-        <a className="button primary" href="#/models">Go to Models</a>
+        <p>Import your tickets, then train the models.</p>
+        <a className="button primary" href="#/import">Import a month</a>
       </div>
     ) : (
       <>
         {/* Hidden, not unmounted, so results survive moving between pages. */}
-        <div hidden={page !== "ticket"}><Single {...shared} /></div>
-        <div hidden={page !== "file"}><Batch {...shared} /></div>
+        {status.trained && <div hidden={page !== "ticket"}><Single {...shared} /></div>}
+        {status.trained && <div hidden={page !== "file"}><Batch {...shared} /></div>}
+        <div hidden={page !== "import"}><Import onSaved={() => setImports((value) => value + 1)} /></div>
+        {(page === "overview" || page === "issues") && <Analysis key={imports} page={page} />}
         {page === "performance" && <Performance {...shared} />}
         <div hidden={page !== "models"}><Models status={status} useModel={useModel} /></div>
       </>
@@ -98,12 +111,19 @@ function App() {
       <header className="site">
         <div className="wrap">
           <a className="brand" href="#/ticket"><Logo />Ticket Router</a>
-          <nav aria-label="Main">
-            {Object.entries(PAGES).map(([key, [text]]) => (
-              <a key={key} href={`#/${key}`} aria-current={page === key ? "page" : undefined}>{text}</a>
+          <nav className="modes" aria-label="Mode">
+            {Object.entries(MODES).map(([key, [first]]) => (
+              <a key={key} href={`#/${first}`} aria-current={mode === key ? "true" : undefined}>{key}</a>
             ))}
           </nav>
           <button className="quiet" onClick={() => change({ dark: !dark })}>{dark ? "Light theme" : "Dark theme"}</button>
+        </div>
+        <div className="wrap">
+          <nav className="pages" aria-label={mode}>
+            {MODES[mode].map((key) => (
+              <a key={key} href={`#/${key}`} aria-current={page === key ? "page" : undefined}>{PAGES[key][0]}</a>
+            ))}
+          </nav>
         </div>
       </header>
       <main className="wrap">

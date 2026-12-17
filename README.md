@@ -57,5 +57,17 @@ anywhere.
   results by team, and misrouted tickets, with an Excel export.
 - **Models** retrains the models and sets the default one.
 
+The **Analysis** side of the app covers the monthly data:
+
+- **Overview** shows how often tickets reach the right team first, where wrong
+  assignments go, time to close, monthly volumes, and how the default model
+  compares with the current process.
+- **Common issues** groups similar tickets.
+- **Import a month** combines the incident list with the reassigned list by
+  incident number. `Reassign Group` is the correct team when a ticket has one;
+  otherwise `Assignment Group` is. Automated alerts and staff names are dropped.
+  Importing a ticket again updates it. Tickets that are still open and not
+  reassigned are left out of training.
+
 Predictions below the confidence threshold need human review, as does anything
 predicted as `OTHER`, because that is a mix of small teams.

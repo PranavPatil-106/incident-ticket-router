@@ -1,5 +1,4 @@
 """Local web server: JSON API plus the built React app in web/dist."""
-import io
 import json
 import threading
 import zipfile
@@ -9,13 +8,16 @@ import pandas as pd
 import uvicorn
 from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import UploadFile
 from starlette.middleware import Middleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
+from src.analysis import issues, overview
 from src.config import CONFIDENCE_THRESHOLD, MIN_GROUP_SIZE, MODEL_DIR
+from src.importer import prepare, read_table, save
 from src.predict import predict
 from src.report import build_report, excel_report
 from src.similar import similar_tickets
@@ -80,10 +82,7 @@ async def similar(request):
 
 
 def _read_upload(content: bytes, filename: str) -> list[str]:
-    if filename.lower().endswith(".xlsx"):
-        frame = pd.read_excel(io.BytesIO(content), dtype=str)
-    else:
-        frame = pd.read_csv(io.BytesIO(content), dtype=str)
+    frame = read_table(content, filename)
     for column in frame.columns:
         if str(column).strip().lower() in {"description", "short description"}:
             texts = frame[column].fillna("").str.strip()
@@ -111,6 +110,28 @@ async def predict_batch(request):
         ]
 
     return JSONResponse(await run_in_threadpool(_locked, run))
+
+
+async def import_tickets(request):
+    """Takes both monthly files. Only POST /api/import saves; preview never does."""
+    async with request.form() as form:
+        files = [form.get("incidents"), form.get("reassigned")]
+        if not all(isinstance(file, UploadFile) for file in files):
+            raise ValueError("Choose both files: the incident list and the reassigned list.")
+        uploads = [(await file.read(), file.filename) for file in files]
+    saving = request.url.path == "/api/import"
+
+    def run():
+        data, summary = prepare(*uploads)
+        return {"saved": save(data), "kept": len(data)} if saving else summary
+
+    return JSONResponse(await run_in_threadpool(_locked, run))
+
+
+async def analysis(request):
+    month = request.query_params.get("month", "")
+    function = issues if request.url.path.endswith("/issues") else overview
+    return JSONResponse(await run_in_threadpool(_locked, function, month))
 
 
 async def train_models(request):
@@ -155,6 +176,10 @@ app = Starlette(
         Route("/api/predict", predict_one, methods=["POST"]),
         Route("/api/similar", similar, methods=["POST"]),
         Route("/api/predict/batch", predict_batch, methods=["POST"]),
+        Route("/api/import/preview", import_tickets, methods=["POST"]),
+        Route("/api/import", import_tickets, methods=["POST"]),
+        Route("/api/analysis", analysis),
+        Route("/api/analysis/issues", analysis),
         Route("/api/train", train_models, methods=["POST"]),
         Route("/api/activate", activate, methods=["POST"]),
         Route("/api/report", report),

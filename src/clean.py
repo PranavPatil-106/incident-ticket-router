@@ -6,7 +6,7 @@ import pandas as pd
 from src.config import DATA_DIR, MIN_GROUP_SIZE
 
 REQUIRED_COLUMNS = ("incident_number", "description", "final_group")
-OPTIONAL_COLUMNS = ("original_group",)
+OPTIONAL_COLUMNS = ("original_group", "reassigned_group", "opened", "closed")
 HEADER_ALIASES = {
     "incident number": "incident_number",
     "incident_number": "incident_number",
@@ -18,6 +18,9 @@ HEADER_ALIASES = {
     "assignment_group": "original_group",
     "original group": "original_group",
     "original_group": "original_group",
+    "reassigned_group": "reassigned_group",
+    "opened": "opened",
+    "closed": "closed",
 }
 
 
@@ -58,23 +61,20 @@ def _read_file(path: Path) -> pd.DataFrame:
             renamed[column] = normalized
     frame = frame.rename(columns=renamed)
 
-    if "incident_number" not in frame.columns:
-        frame["incident_number"] = [f"{path.name}-{row}" for row in range(2, len(frame) + 2)]
+    generated = pd.Series([f"{path.name}-{row}" for row in range(2, len(frame) + 2)], index=frame.index)
+    if "incident_number" in frame.columns:
+        frame["incident_number"] = frame["incident_number"].fillna(generated)
+    else:
+        frame["incident_number"] = generated
 
     missing = [column for column in REQUIRED_COLUMNS if column not in frame.columns]
     if missing:
         raise ValueError(f"{path.name} is missing required columns: {', '.join(missing)}")
-    columns = list(REQUIRED_COLUMNS)
-    if "original_group" in frame.columns:
-        columns.extend(OPTIONAL_COLUMNS)
-    return frame.loc[:, columns]
+    return frame.reindex(columns=REQUIRED_COLUMNS + OPTIONAL_COLUMNS)
 
 
-def load_data(
-    data_dir: Path = DATA_DIR,
-    min_group_size: int = MIN_GROUP_SIZE,
-) -> pd.DataFrame:
-    """Load, normalize, deduplicate, and group all supported data files."""
+def read_tickets(data_dir: Path = DATA_DIR) -> pd.DataFrame:
+    """Load every data file as one cleaned row per incident number."""
     if not data_dir.is_dir():
         raise FileNotFoundError(f"Data folder not found: {data_dir}")
 
@@ -88,7 +88,7 @@ def load_data(
 
     frames = [_read_file(path) for path in files]
     data = pd.concat(frames, ignore_index=True)
-    for column in REQUIRED_COLUMNS:
+    for column in data.columns:
         data[column] = data[column].astype("string").str.strip()
 
     data = data.dropna(subset=list(REQUIRED_COLUMNS))
@@ -98,12 +98,29 @@ def load_data(
         & data["final_group"].ne("")
     ].copy()
     data["incident_number"] = data["incident_number"].str.upper()
-    data = data.drop_duplicates(subset="incident_number", keep="first")
-    data["final_group"] = data["final_group"].str.upper()
-    if "original_group" in data.columns:
-        data["original_group"] = data["original_group"].str.strip().str.upper()
+    # A later import updates a ticket, but its blanks never erase known values, so
+    # a reassignment seen once stays even if the ticket is exported again.
+    data = data.groupby("incident_number", sort=False, as_index=False).last()
+    data["final_group"] = data["reassigned_group"].fillna(data["final_group"])
+    for column in ("final_group", "original_group", "reassigned_group"):
+        data[column] = data[column].str.upper()
     data["description"] = data["description"].map(clean_text)
-    data = data[data["description"].ne("")].copy()
+    return data[data["description"].ne("")].reset_index(drop=True)
+
+
+def load_data(
+    data_dir: Path = DATA_DIR,
+    min_group_size: int = MIN_GROUP_SIZE,
+) -> pd.DataFrame:
+    """Return the tickets to train on, with small groups merged."""
+    data = read_tickets(data_dir)
+    # An open ticket nobody has moved yet may still turn out to be in the wrong team.
+    undecided = (
+        data["opened"].notna()
+        & data["closed"].isna()
+        & data["original_group"].eq(data["final_group"])
+    )
+    data = data[~undecided.fillna(False)].copy()
 
     counts = data["final_group"].value_counts()
     small_groups = counts[counts < min_group_size].index

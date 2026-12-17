@@ -13,6 +13,7 @@ export const percent = (value, digits = 0) =>
 
 // Team names are stored in capitals; show them as names but keep real acronyms.
 const ACRONYMS = new Set(["TI", "WAS", "ECM", "CMOD", "SMS", "ADM", "GT", "MDM", "NBH", "POMT", "EWOC"]);
+export const count = (number, noun = "ticket") => `${number.toLocaleString()} ${noun}${number === 1 ? "" : "s"}`;
 export const team = (group) =>
   group === "OTHER"
     ? "Other (small teams)"
@@ -63,6 +64,21 @@ export const Verdict = ({ review }) => (
     <span aria-hidden="true">{review ? "!" : "✓"}</span>
     {review ? "Needs review" : "Route automatically"}
   </span>
+);
+
+export const FileDrop = ({ file, hint, disabled, onFile }) => (
+  <label className="drop">
+    <b>{file ? file.name : "Choose a file or drop it here"}</b>
+    <span className="muted">{file ? "Choose or drop another file to replace it" : hint}</span>
+    <input
+      type="file" accept=".csv,.xlsx" disabled={disabled}
+      onChange={(event) => {
+        const chosen = event.target.files[0];
+        event.target.value = ""; // Lets the same file be chosen again after edits.
+        if (chosen) onFile(chosen);
+      }}
+    />
+  </label>
 );
 
 export function Segmented({ name, options, value, onChange }) {

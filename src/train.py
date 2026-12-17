@@ -96,7 +96,7 @@ def train(min_group_size: int = MIN_GROUP_SIZE) -> None:
             n_splits=5, shuffle=True, random_state=RANDOM_STATE
         ).split(data, data["final_group"], groups=data["description"].map(template_key))
     )
-    holdout = data.iloc[folds[0][1]]
+    holdout = data.iloc[folds[0][1]].dropna(subset=["original_group"])
     metrics = {
         "row_count": len(data),
         "groups": sorted(counts.index),
@@ -105,7 +105,7 @@ def train(min_group_size: int = MIN_GROUP_SIZE) -> None:
         "min_group_size": min_group_size,
         "original_group_accuracy": (
             float(holdout["original_group"].eq(holdout["final_group"]).mean())
-            if "original_group" in data.columns
+            if len(holdout)
             else None
         ),
         "training_date": datetime.now().astimezone().isoformat(timespec="seconds"),

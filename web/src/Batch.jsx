@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  api, downloadCsv, ErrorNote, label, needsReview, percent, Segmented, team, useAction, Verdict,
+  api, downloadCsv, ErrorNote, FileDrop, label, needsReview, percent, Segmented, team, useAction, Verdict,
 } from "./shared.jsx";
 
 const PAGE = 100;
@@ -43,23 +43,10 @@ export default function Batch({ models, threshold, controls }) {
     <>
       <section className="card">
         {controls}
-        <label className="drop">
-          <b>{file ? file.name : "Choose a file or drop it here"}</b>
-          <span className="muted">
-            {file ? "Choose or drop another file to replace it" : "CSV or Excel, with a Description or Short description column"}
-          </span>
-          <input
-            type="file" accept=".csv,.xlsx" disabled={busy}
-            onChange={(event) => {
-              const chosen = event.target.files[0];
-              event.target.value = ""; // Lets the same file be chosen again after edits.
-              if (!chosen) return;
-              setRows([]);
-              setFile(chosen);
-              run(chosen);
-            }}
-          />
-        </label>
+        <FileDrop
+          file={file} disabled={busy} hint="CSV or Excel, with a Description or Short description column"
+          onFile={(chosen) => { setRows([]); setFile(chosen); run(chosen); }}
+        />
         {file && !ready && (
           <div>
             <button className="primary" disabled={busy} onClick={() => run(file)}>
