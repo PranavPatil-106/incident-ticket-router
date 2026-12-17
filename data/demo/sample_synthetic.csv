@@ -1,0 +1,31 @@
+incident_number,description,final_group
+DEMO-0001,"Monthly account statement is missing from the online portal",TRANSACTIONAL OUTPUT SYSTEMS
+DEMO-0002,"Unable to open the latest statement after downloading it from the account page",TRANSACTIONAL OUTPUT SYSTEMS
+DEMO-0003,"Statement export returns an empty document for the requested period",TRANSACTIONAL OUTPUT SYSTEMS
+DEMO-0004,"The account history report stops before the end of the selected date range",TRANSACTIONAL OUTPUT SYSTEMS
+DEMO-0005,"A duplicate copy of the same account statement appears in the document archive",TRANSACTIONAL OUTPUT SYSTEMS
+DEMO-0006,"The monthly statement generation job completed without producing a file",TRANSACTIONAL OUTPUT SYSTEMS
+DEMO-0007,"Printed transaction report is missing several entries shown in the account ledger",TRANSACTIONAL OUTPUT SYSTEMS
+DEMO-0008,"Statement download fails with a document rendering error in the customer portal",TRANSACTIONAL OUTPUT SYSTEMS
+DEMO-0009,"The archived account report cannot be retrieved from the records service",TRANSACTIONAL OUTPUT SYSTEMS
+DEMO-0010,"Statement delivery is delayed even though the monthly document is available",TRANSACTIONAL OUTPUT SYSTEMS
+DEMO-0011,"Transaction alert arrives several minutes after a card purchase",TI WAS SUPPORT
+DEMO-0012,"A one time passcode is not delivered when signing in to the banking service",TI WAS SUPPORT
+DEMO-0013,"The customer receives repeated balance alerts after turning notifications off",TI WAS SUPPORT
+DEMO-0014,"Account activity messages are sent even though the alert preference is disabled",TI WAS SUPPORT
+DEMO-0015,"A security code expires before the verification message reaches the device",TI WAS SUPPORT
+DEMO-0016,"The low balance notification shows an outdated balance after a recent deposit",TI WAS SUPPORT
+DEMO-0017,"The mobile banking profile does not save the selected transaction alert settings",TI WAS SUPPORT
+DEMO-0018,"An account security notification is missing from the message history",TI WAS SUPPORT
+DEMO-0019,"The customer receives two identical payment confirmation alerts for one transfer",TI WAS SUPPORT
+DEMO-0020,"A login verification code is rejected immediately after it is received",TI WAS SUPPORT
+DEMO-0021,"A new account application remains stuck in pending status on the servicing dashboard",ECLIPSE APPLICATION SUPPORT
+DEMO-0022,"The customer profile page shows an error when staff open the account record",ECLIPSE APPLICATION SUPPORT
+DEMO-0023,"An approved account opening request is not visible in the account management system",ECLIPSE APPLICATION SUPPORT
+DEMO-0024,"The servicing application cannot save an updated account preference",ECLIPSE APPLICATION SUPPORT
+DEMO-0025,"A loan application form fails when moving from review to submission",ECLIPSE APPLICATION SUPPORT
+DEMO-0026,"The account maintenance screen displays a blank panel after the latest release",ECLIPSE APPLICATION SUPPORT
+DEMO-0027,"Staff cannot complete the customer profile update because the workflow is unavailable",ECLIPSE APPLICATION SUPPORT
+DEMO-0028,"The application dashboard reports an error while loading account details",ECLIPSE APPLICATION SUPPORT
+DEMO-0029,"A completed servicing request remains open in the case management application",ECLIPSE APPLICATION SUPPORT
+DEMO-0030,"The account onboarding workflow stops before creating the customer record",ECLIPSE APPLICATION SUPPORT

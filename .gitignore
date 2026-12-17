@@ -10,5 +10,8 @@ wheels/
 .venv
 
 # Client incident data and generated models
-data/
+data/*
+!data/demo/
+data/demo/*
+!data/demo/sample_synthetic.csv
 models/

@@ -12,6 +12,11 @@ headers such as `Incident Number`, `Short description`, and `Final Group`.
 Files are combined automatically. Client data in `data/` and trained artifacts
 in `models/` are excluded from git.
 
+A separate, fully synthetic example dataset is available at
+`data/demo/sample_synthetic.csv`. It is kept outside the loader's top-level
+scan and is the only data file included in git. To train using the example,
+copy it into `data/` (or use it as a template for a CSV with the same columns).
+
 Cleaning drops blank rows and duplicate incident numbers, normalizes group
 names to uppercase, removes identifying details from descriptions, and merges
 groups smaller than the selected minimum into `OTHER`.
